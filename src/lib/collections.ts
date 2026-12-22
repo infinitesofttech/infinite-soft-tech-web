@@ -216,6 +216,42 @@ export const COLLECTION_DEFS: Record<CollectionKey, CollectionDef> = {
       published,
     ],
   },
+  nirghosErps: {
+    key: "nirghosErps",
+    label: "Nirghos ERP Products",
+    singular: "ERP product",
+    description: "ERP products shown on nirghos.com (menu, home, /solutions pages, demo form). After saving, run the Nirghos sync + build on the server to publish changes.",
+    titleField: "name",
+    subtitleField: "tagline",
+    fields: [
+      { name: "name", label: "Product name", type: "text", required: true, placeholder: "Footwear ERP" },
+      { name: "slug", label: "URL slug", type: "slug", from: "name", required: true, help: "Page URL: nirghos.com/solutions/your-slug" },
+      { name: "short", label: "Short name (menus)", type: "text", required: true, placeholder: "Footwear" },
+      { name: "icon", label: "Icon name (lucide)", type: "text", placeholder: "Footprints" },
+      { name: "status", label: "Status", type: "select", options: ["Live", "Beta", "Coming Soon"] },
+      { name: "keyword", label: "Main SEO keyword", type: "text" },
+      { name: "tagline", label: "Tagline", type: "text", required: true, wide: true },
+      { name: "intro", label: "Intro paragraph", type: "textarea", required: true, wide: true },
+      { name: "image", label: "Image path on Nirghos", type: "text", placeholder: "/retail/footwear.webp", help: "File must exist in the Nirghos public folder.", wide: true },
+      { name: "imageAlt", label: "Image alt text", type: "text", wide: true },
+      { name: "problems", label: "Problems it solves (one per line)", type: "list", wide: true },
+      { name: "solutions", label: "How it helps (one per line)", type: "list", wide: true },
+      { name: "features", label: "Key features (one per line)", type: "list", wide: true },
+      {
+        name: "faqs",
+        label: "FAQs",
+        type: "objectList",
+        wide: true,
+        fields: [
+          { name: "question", label: "Question", type: "text" },
+          { name: "answer", label: "Answer", type: "textarea" },
+        ],
+      },
+      { name: "seoTitle", label: "SEO title", type: "text", wide: true },
+      { name: "seoDesc", label: "SEO description", type: "textarea", wide: true },
+      published,
+    ],
+  },
 };
 
 export const SETTINGS_FIELDS: { section: string; fields: FieldDef[] }[] = [

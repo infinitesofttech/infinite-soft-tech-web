@@ -32,6 +32,26 @@ export interface Product extends BaseItem {
   seoDescription?: string;
 }
 
+/** One ERP product page of the Nirghos website (nirghos.com/solutions/<slug>), managed from this admin. */
+export interface NirghosErp extends BaseItem {
+  slug: string;
+  name: string;
+  short: string;
+  icon: string;
+  tagline: string;
+  keyword: string;
+  image: string;
+  imageAlt: string;
+  intro: string;
+  problems: string[];
+  solutions: string[];
+  features: string[];
+  faqs: { question: string; answer: string }[];
+  seoTitle: string;
+  seoDesc: string;
+  status: string;
+}
+
 export interface Project extends BaseItem {
   title: string;
   client?: string;
@@ -141,6 +161,7 @@ export interface CollectionMap {
   testimonials: Testimonial;
   faqs: Faq;
   clients: Client;
+  nirghosErps: NirghosErp;
 }
 
 export type CollectionKey = keyof CollectionMap;

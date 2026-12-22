@@ -4,6 +4,7 @@
  * version (Netlify Blobs) is used instead of this file.
  */
 import { extraPosts } from "./seed-posts";
+import { nirghosErps } from "./seed-nirghos";
 import type {
   BlogPost,
   Client,
@@ -803,4 +804,5 @@ export const seedCollections: { [K in keyof CollectionMap]: CollectionMap[K][] }
   testimonials,
   faqs,
   clients,
+  nirghosErps,
 };

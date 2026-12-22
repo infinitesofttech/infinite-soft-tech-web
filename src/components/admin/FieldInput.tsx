@@ -166,7 +166,7 @@ export function FieldInput({
           {rows.map((row, i) => (
             <div key={i} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-soft/60 p-3">
               {sub.map((sf) => (
-                <label key={sf.name} className={cn("block", sf.name === "label" ? "min-w-[180px] flex-[2]" : "w-28 flex-1")}>
+                <label key={sf.name} className={cn("block", sf.name === "label" ? "min-w-[180px] flex-[2]" : sf.type === "textarea" || sf.name === "question" ? "w-full basis-full" : "w-28 flex-1")}>
                   <span className="field-label !text-xs">{sf.label}</span>
                   <FieldInput
                     field={sf}
