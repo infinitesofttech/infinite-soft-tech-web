@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, LoaderCircle, Mail, Phone, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { WhatsappIcon } from "@/components/SocialIcons";
-import type { Lead, LeadStatus } from "@/lib/types";
+import type { Lead, LeadStatus, SiteId } from "@/lib/types";
 import { cn, whatsappLink } from "@/lib/utils";
 
 const STATUSES: LeadStatus[] = ["new", "contacted", "in-progress", "converted", "closed"];
@@ -15,11 +15,19 @@ const STATUS_STYLE: Record<LeadStatus, string> = {
   converted: "bg-emerald-50 text-emerald-700",
   closed: "bg-soft-2 text-muted",
 };
+const SITES: { key: "all" | SiteId; label: string; badge: string }[] = [
+  { key: "all", label: "All websites", badge: "" },
+  { key: "infinite", label: "Infinite Soft Tech", badge: "bg-brand-50 text-brand" },
+  { key: "infinity3", label: "Infinity3", badge: "bg-violet-50 text-violet" },
+  { key: "nirghos", label: "Nirghos ERP", badge: "bg-emerald-50 text-emerald-700" },
+];
+const SITE_BADGE = Object.fromEntries(SITES.map((x) => [x.key, x])) as Record<string, (typeof SITES)[number]>;
 const TABS = [
   { key: "all", label: "All" },
   { key: "contact", label: "Contact" },
   { key: "quote", label: "Quote requests" },
   { key: "internship", label: "Internship" },
+  { key: "demo", label: "ERP demos" },
 ];
 const FIELD_LABELS: Record<string, string> = {
   company: "Company",
@@ -34,6 +42,12 @@ const FIELD_LABELS: Record<string, string> = {
   duration: "Duration",
   mode: "Mode",
   profileLink: "Resume / profile",
+  business: "Business",
+  industry: "Business type",
+  product: "ERP product",
+  stores: "Stores",
+  preferredDate: "Preferred demo date",
+  city: "City",
 };
 
 /** Indian 10-digit numbers get the 91 country code for WhatsApp links. */
@@ -48,10 +62,10 @@ function fmt(iso: string) {
 
 function toCsv(leads: Lead[]) {
   const keys = Array.from(new Set(leads.flatMap((l) => Object.keys(l.data))));
-  const header = ["Date", "Type", "Status", "Name", "Email", "Phone", ...keys.map((k) => FIELD_LABELS[k] ?? k), "Notes", "Page"];
+  const header = ["Date", "Website", "Type", "Status", "Name", "Email", "Phone", ...keys.map((k) => FIELD_LABELS[k] ?? k), "Notes", "Page"];
   const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = leads.map((l) =>
-    [fmt(l.createdAt), l.type, l.status, l.name, l.email, l.phone, ...keys.map((k) => l.data[k] ?? ""), l.notes ?? "", l.source ?? ""].map(esc).join(","),
+    [fmt(l.createdAt), SITE_BADGE[l.site]?.label ?? l.site, l.type, l.status, l.name, l.email, l.phone, ...keys.map((k) => l.data[k] ?? ""), l.notes ?? "", l.source ?? ""].map(esc).join(","),
   );
   return [header.map(esc).join(","), ...rows].join("\n");
 }
@@ -64,6 +78,7 @@ export function LeadsManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const siteFilter = (params.get("site") ?? "all") as "all" | SiteId;
   const [status, setStatus] = useState<"" | LeadStatus>("");
   const [openId, setOpenId] = useState<string | null>(params.get("open"));
 
@@ -94,11 +109,20 @@ export function LeadsManager() {
     const q = query.trim().toLowerCase();
     return leads.filter((l) => {
       if (tab !== "all" && l.type !== tab) return false;
+      if (siteFilter !== "all" && l.site !== siteFilter) return false;
       if (status && l.status !== status) return false;
       if (!q) return true;
       return [l.name, l.email, l.phone, ...Object.values(l.data), l.notes ?? ""].some((v) => v.toLowerCase().includes(q));
     });
-  }, [leads, tab, status, query]);
+  }, [leads, tab, siteFilter, status, query]);
+
+  const go = (nextTab: string, nextSite: string) => {
+    const q = new URLSearchParams();
+    if (nextTab !== "all") q.set("type", nextTab);
+    if (nextSite !== "all") q.set("site", nextSite);
+    router.replace(q.size ? `/admin/leads?${q}` : "/admin/leads");
+  };
+  const inSite = (l: Lead) => siteFilter === "all" || l.site === siteFilter;
 
   const open = leads.find((l) => l.id === openId) ?? null;
 
@@ -139,7 +163,7 @@ export function LeadsManager() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="font-display text-3xl font-bold">{tab === "internship" ? "Internship Applications" : "Leads & Enquiries"}</h1>
-          <p className="mt-1 text-sm text-muted">Every form submission from the website appears here.</p>
+          <p className="mt-1 text-sm text-muted">Every form submission from Infinite Soft Tech, Infinity3 and Nirghos appears here.</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={load} className="btn btn-outline btn-sm">
@@ -151,20 +175,37 @@ export function LeadsManager() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto">
+        {SITES.map((x) => (
+          <button
+            key={x.key}
+            type="button"
+            onClick={() => go(tab, x.key)}
+            className={cn(
+              "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition",
+              siteFilter === x.key ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-3 hover:bg-soft",
+            )}
+          >
+            {x.label}
+            <span className="ml-1.5 opacity-60">{x.key === "all" ? leads.length : leads.filter((l) => l.site === x.key).length}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-line bg-white p-1">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
-              onClick={() => router.replace(t.key === "all" ? "/admin/leads" : `/admin/leads?type=${t.key}`)}
+              onClick={() => go(t.key, siteFilter)}
               className={cn(
                 "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition",
                 tab === t.key ? "bg-ink text-white" : "text-ink-3 hover:bg-soft",
               )}
             >
               {t.label}
-              <span className="ml-1.5 opacity-60">{t.key === "all" ? leads.length : leads.filter((l) => l.type === t.key).length}</span>
+              <span className="ml-1.5 opacity-60">{leads.filter((l) => inSite(l) && (t.key === "all" || l.type === t.key)).length}</span>
             </button>
           ))}
         </div>
@@ -198,7 +239,7 @@ export function LeadsManager() {
                 <tr>
                   <th className="px-5 py-3 font-semibold">Name</th>
                   <th className="px-5 py-3 font-semibold">Contact</th>
-                  <th className="px-5 py-3 font-semibold">{tab === "internship" ? "Program" : "Service"}</th>
+                  <th className="px-5 py-3 font-semibold">{tab === "internship" ? "Program" : tab === "demo" ? "Business type" : "Interest"}</th>
                   <th className="px-5 py-3 font-semibold">Date</th>
                   <th className="px-5 py-3 font-semibold">Status</th>
                 </tr>
@@ -208,13 +249,16 @@ export function LeadsManager() {
                   <tr key={l.id} className="cursor-pointer transition hover:bg-soft/70" onClick={() => setOpenId(l.id)}>
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-ink">{l.name}</p>
-                      <p className="text-xs capitalize text-muted">{l.type}</p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs capitalize text-muted">
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold normal-case", SITE_BADGE[l.site]?.badge)}>{SITE_BADGE[l.site]?.label ?? l.site}</span>
+                        {l.type}
+                      </p>
                     </td>
                     <td className="px-5 py-3.5">
                       <p className="text-ink-3">{l.phone}</p>
                       <p className="text-xs text-muted">{l.email}</p>
                     </td>
-                    <td className="max-w-[220px] truncate px-5 py-3.5 text-ink-3">{l.data.service || l.data.program || "—"}</td>
+                    <td className="max-w-[220px] truncate px-5 py-3.5 text-ink-3">{l.data.service || l.data.program || l.data.industry || "—"}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-muted">{fmt(l.createdAt)}</td>
                     <td className="px-5 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <select
@@ -288,7 +332,7 @@ function LeadDrawer({
       <aside className="animate-slide-up-in absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col bg-white shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-line p-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand">{lead.type} lead</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand">{SITE_BADGE[lead.site]?.label ?? lead.site} · {lead.type} lead</p>
             <h2 className="mt-1 font-display text-2xl font-bold">{lead.name}</h2>
             <p className="mt-1 text-sm text-muted">{fmt(lead.createdAt)}</p>
           </div>
@@ -311,6 +355,7 @@ function LeadDrawer({
 
           <dl className="divide-y divide-line rounded-2xl border border-line">
             {[
+              ["Website", SITE_BADGE[lead.site]?.label ?? lead.site],
               ["E-mail", lead.email],
               ["Phone", lead.phone],
               ...Object.entries(lead.data).map(([k, v]) => [FIELD_LABELS[k] ?? k, v] as [string, string]),

@@ -82,7 +82,7 @@ export function pageMetadata({
 const ORG_ID = `${SITE_URL}/#organization`;
 
 function sameAs(s: Settings) {
-  return [s.linkedin, s.instagram, s.youtube, s.facebook, s.twitter].filter(Boolean);
+  return [s.linkedin, s.instagram, s.youtube, s.facebook, s.twitter, "https://infinity3technology.com", "https://www.nirghos.com"].filter(Boolean);
 }
 
 export function organizationLd(s: Settings) {

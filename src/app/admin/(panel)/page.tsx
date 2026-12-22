@@ -10,7 +10,12 @@ import { formatDate } from "@/lib/utils";
 
 export const metadata = { title: "Dashboard" };
 
-const TYPE_LABEL: Record<Lead["type"], string> = { contact: "Contact", quote: "Quote", internship: "Internship" };
+const TYPE_LABEL: Record<Lead["type"], string> = { contact: "Contact", quote: "Quote", internship: "Internship", demo: "ERP demo" };
+const SITE_CARDS = [
+  { key: "infinite", label: "Infinite Soft Tech", hint: "IT & custom software clients", tone: "text-brand" },
+  { key: "infinity3", label: "Infinity3 Technology", hint: "Students & internships", tone: "text-violet" },
+  { key: "nirghos", label: "Nirghos ERP", hint: "ERP demos & subscriptions", tone: "text-emerald-700" },
+] as const;
 const STATUS_STYLE: Record<Lead["status"], string> = {
   new: "bg-brand-50 text-brand",
   contacted: "bg-amber-50 text-amber-700",
@@ -40,7 +45,7 @@ export default async function AdminDashboard() {
   const cards = [
     { label: "New (unread) leads", value: leads.filter((l) => l.status === "new").length, icon: MailPlus, href: "/admin/leads" },
     { label: "Leads this week", value: leads.filter((l) => new Date(l.createdAt).getTime() > weekAgo).length, icon: TrendingUp, href: "/admin/leads" },
-    { label: "Project enquiries", value: leads.filter((l) => l.type !== "internship").length, icon: Inbox, href: "/admin/leads" },
+    { label: "Project enquiries", value: leads.filter((l) => l.type !== "internship" && l.type !== "demo").length, icon: Inbox, href: "/admin/leads" },
     { label: "Internship applications", value: leads.filter((l) => l.type === "internship").length, icon: GraduationCap, href: "/admin/leads?type=internship" },
   ];
 
@@ -74,6 +79,28 @@ export default async function AdminDashboard() {
         ))}
       </div>
 
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {SITE_CARDS.map((x) => {
+          const mine = leads.filter((l) => l.site === x.key);
+          return (
+            <Link key={x.key} href={`/admin/leads?site=${x.key}`} className="card card-hover p-5">
+              <p className={`text-sm font-bold ${x.tone}`}>{x.label}</p>
+              <p className="text-xs text-muted">{x.hint}</p>
+              <div className="mt-4 flex gap-6">
+                <div>
+                  <p className="font-display text-3xl font-bold text-ink">{mine.length}</p>
+                  <p className="text-xs text-muted">Total leads</p>
+                </div>
+                <div>
+                  <p className="font-display text-3xl font-bold text-ink">{mine.filter((l) => l.status === "new").length}</p>
+                  <p className="text-xs text-muted">New</p>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <section className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-6 py-4">
@@ -93,7 +120,7 @@ export default async function AdminDashboard() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink">{l.name}</span>
                       <span className="block truncate text-sm text-muted">
-                        {TYPE_LABEL[l.type]} · {l.data.service || l.data.program || l.email}
+                        {SITE_CARDS.find((x) => x.key === l.site)?.label} · {TYPE_LABEL[l.type]} · {l.data.service || l.data.program || l.data.industry || l.email}
                       </span>
                     </span>
                     <span className={`hidden rounded-full px-2.5 py-1 text-xs font-bold capitalize sm:inline ${STATUS_STYLE[l.status]}`}>{l.status}</span>

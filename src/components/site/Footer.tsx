@@ -150,6 +150,21 @@ export function Footer({ settings: s, services }: { settings: Settings; services
         </div>
 
         <div className="relative border-t border-white/10">
+          <div className="container-x grid gap-4 py-8 md:grid-cols-3">
+            {[
+              { href: "https://www.nirghos.com", name: "Nirghos ERP", text: "Ready-made ERP for retail, footwear, garment, grocery & more — monthly plans with a free demo." },
+              { href: "https://infinity3technology.com", name: "Infinity3 Technology", text: "Live-project IT internships and training for students, with real industry projects." },
+              { href: "/services/erp-development", name: "Custom ERP & Software", text: "Need something built exactly for your business? That is what we do here." },
+            ].map((x) => (
+              <a key={x.name} href={x.href} {...(x.href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})} className="rounded-2xl border border-white/10 p-5 transition hover:border-white/30 hover:bg-white/5">
+                <p className="font-display text-sm font-semibold !text-white">{x.name} →</p>
+                <p className="mt-1 text-sm leading-relaxed">{x.text}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative border-t border-white/10">
           <div className="container-x flex flex-col items-center justify-between gap-3 pb-28 pt-6 text-center text-sm sm:flex-row sm:pb-6 sm:text-left">
             <p>
               © {year} {s.companyName}. All rights reserved.

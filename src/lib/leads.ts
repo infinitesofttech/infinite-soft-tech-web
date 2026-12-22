@@ -1,15 +1,17 @@
 import { getKV } from "./store";
-import type { Lead, LeadStatus, LeadType } from "./types";
+import type { Lead, LeadStatus, LeadType, SiteId } from "./types";
 import { uid } from "./utils";
 
 const PREFIX = "lead-";
 
 export const LEAD_STATUSES: LeadStatus[] = ["new", "contacted", "in-progress", "converted", "closed"];
-export const LEAD_TYPES: LeadType[] = ["contact", "quote", "internship"];
+export const LEAD_TYPES: LeadType[] = ["contact", "quote", "internship", "demo"];
+export const SITE_IDS: SiteId[] = ["infinite", "infinity3", "nirghos"];
 
-export async function createLead(input: Omit<Lead, "id" | "createdAt" | "status">) {
+export async function createLead(input: Omit<Lead, "id" | "createdAt" | "status" | "site"> & { site?: SiteId }) {
   const lead: Lead = {
     ...input,
+    site: input.site ?? "infinite",
     id: `${PREFIX}${uid()}`,
     status: "new",
     createdAt: new Date().toISOString(),
@@ -25,7 +27,7 @@ export async function listLeads(): Promise<Lead[]> {
   // Fetch in small batches to stay fast without overloading the store.
   for (let i = 0; i < keys.length; i += 25) {
     const chunk = await Promise.all(keys.slice(i, i + 25).map((k) => kv.getJSON<Lead>(k)));
-    for (const lead of chunk) if (lead) leads.push(lead);
+    for (const lead of chunk) if (lead) leads.push({ ...lead, site: lead.site ?? "infinite" });
   }
   return leads.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

@@ -145,11 +145,15 @@ export interface CollectionMap {
 
 export type CollectionKey = keyof CollectionMap;
 
-export type LeadType = "contact" | "quote" | "internship";
+/** The three company websites that feed this central hub. */
+export type SiteId = "infinite" | "infinity3" | "nirghos";
+export type LeadType = "contact" | "quote" | "internship" | "demo";
 export type LeadStatus = "new" | "contacted" | "in-progress" | "converted" | "closed";
 
 export interface Lead {
   id: string;
+  /** Which website the lead came from. Older leads have no value and count as "infinite". */
+  site: SiteId;
   type: LeadType;
   status: LeadStatus;
   createdAt: string;
