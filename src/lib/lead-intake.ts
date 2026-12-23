@@ -1,5 +1,7 @@
 import { createLead, LEAD_TYPES, SITE_IDS } from "@/lib/leads";
-import type { Lead, LeadType, SiteId } from "@/lib/types";
+import { after } from "next/server";
+import { sendLeadEmails } from "@/lib/mail";
+import type { LeadType, SiteId } from "@/lib/types";
 
 /**
  * Shared validation + storage for every public lead form, whichever website sent it.
@@ -35,47 +37,6 @@ export class IntakeError extends Error {
 
 function clean(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/\u0000/g, "").trim().slice(0, max) : "";
-}
-
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-async function notify(lead: Lead) {
-  const key = process.env.RESEND_API_KEY;
-  const to = process.env.LEAD_NOTIFY_EMAIL;
-  if (!key || !to) return;
-  const rows = [
-    ["Website", SITE_LABEL[lead.site]],
-    ["Type", lead.type],
-    ["Name", lead.name],
-    ["E-mail", lead.email],
-    ["Phone", lead.phone],
-    ...Object.entries(lead.data),
-    ["Page", lead.source ?? ""],
-  ]
-    .map(([k, v]) => `<tr><td style="padding:6px 12px;font-weight:600;vertical-align:top">${escapeHtml(k)}</td><td style="padding:6px 12px;white-space:pre-wrap">${escapeHtml(String(v))}</td></tr>`)
-    .join("");
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.LEAD_FROM_EMAIL || "Infinite Soft Tech <onboarding@resend.dev>",
-        to: [to],
-        reply_to: lead.email,
-        subject: `[${SITE_LABEL[lead.site]}] New ${lead.type} enquiry from ${lead.name}`,
-        html: `<h2>New ${escapeHtml(lead.type)} enquiry — ${escapeHtml(SITE_LABEL[lead.site])}</h2><table>${rows}</table>`,
-      }),
-      signal: controller.signal,
-    });
-  } catch (err) {
-    console.error("[leads] e-mail notification failed", err);
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /** Light per-instance throttle (best effort on serverless). */
@@ -117,7 +78,7 @@ export async function ingestLead(body: Record<string, unknown>, site: SiteId): P
 
   try {
     const lead = await createLead({ site, type, name, email, phone, data, source: clean(body.source, 200) });
-    await notify(lead);
+    after(() => sendLeadEmails(lead)); // after the response, so the visitor is not kept waiting on SMTP
     return { ok: true };
   } catch (err) {
     console.error("[leads] failed to save", err);
