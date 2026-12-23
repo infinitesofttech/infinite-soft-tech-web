@@ -23,7 +23,7 @@ interface Brand {
 
 const BRANDS: Partial<Record<SiteId, Brand>> = {
   infinite: { name: "Infinite Soft Tech", color: "#2b44ff", site: "https://infinitesofttech.com", phone: "+91 94092 59294", envKey: "INFINITE" },
-  nirghos: { name: "NIRGHOS ERP", color: "#4f46e5", site: "https://www.nirghos.com", phone: "+91 94092 59294", envKey: "NIRGHOS" },
+  nirghos: { name: "NIRGHOS ERP", color: "#4f46e5", site: "https://www.nirghos.com", phone: "+91 84012 30372", envKey: "NIRGHOS" },
 };
 
 const transports = new Map<string, Transporter>();
